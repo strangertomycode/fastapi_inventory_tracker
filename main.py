@@ -33,10 +33,10 @@ def hello_world():
 # Create a list to store all products
 # Think of this like a small temporary database
 products = [
-    # Create the first product object
-    Product("Laptop", "Gaming laptop", 75000, 5),
-    # Create the second product object
-    Product("Mouse", "Wireless mouse", 1200, 20),
+    # First product
+    Product(name="Laptop", description="Gaming laptop", price=75000, quantity=5),
+    # Second product
+    Product(name="Mouse", description="Wireless mouse", price=1200, quantity=20),
 ]
 
 

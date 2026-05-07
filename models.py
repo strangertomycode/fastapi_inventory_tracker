@@ -1,44 +1,28 @@
-# Create a Product class
-# A class is like a blueprint/template
-# It tells Python what a Product should look like
-class Product:
-    # This variable belongs to the class itself
-    # It keeps track of the next available ID
-    #
-    # First product will get ID = 1
-    # Second product will get ID = 2
-    # and so on...
-    next_id = 1
+# Import BaseModel from pydantic
+# BaseModel helps us create data models easily
+from pydantic import BaseModel
 
-    # __init__ runs automatically whenever we create a new Product
-    #
-    # Example:
-    # Product("Laptop", "Gaming laptop", 75000, 5)
-    #
-    # The values passed go into:
-    # name, description, price, quantity
-    def __init__(self, name: str, description: str, price: float, quantity: int):
+# Optional means:
+# this value is not required
+from typing import Optional
 
-        # Automatically give the product an ID
-        #
-        # Example:
-        # If next_id is 1,
-        # this product gets id = 1
-        self.id = Product.next_id
 
-        # Increase next_id by 1
-        #
-        # So the next product gets the next number
-        Product.next_id += 1
+# Create a Product model
+# Think of this as a blueprint for products
+class Product(BaseModel):
+    # Product ID
+    # Optional because we do not want users
+    # to manually enter it
+    id: Optional[int] = None
 
-        # Save the product name
-        self.name = name
+    # Product name
+    name: str
 
-        # Save the product description
-        self.description = description
+    # Product description
+    description: str
 
-        # Save the product price
-        self.price = price
+    # Product price
+    price: float
 
-        # Save the available quantity
-        self.quantity = quantity
+    # Available stock quantity
+    quantity: int
