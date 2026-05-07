@@ -50,3 +50,32 @@ def get_all_products():
 
     # Send the products list back to the user
     return products
+
+
+# Create a GET route
+#
+# {id} means:
+# FastAPI expects a value in the URL
+#
+# Example:
+# /product/1
+# /product/2
+#
+# Whatever number is written in the URL
+# will go into the 'id' parameter
+@app.get("/product/{id}")
+
+# Function to get a single product using its ID
+def get_product_by_id(id: int):
+
+    # Loop through all products one by one
+    for product in products:
+        # Check if current product's ID
+        # matches the ID from the URL
+        if product.id == id:
+            # If found, return that product
+            return product
+
+    # If loop finishes and no product is found,
+    # return this message
+    return "Product not found!"
