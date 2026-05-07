@@ -33,11 +33,14 @@ def hello_world():
 # Create a list to store all products
 # Think of this like a small temporary database
 products = [
-    # First product
-    Product(name="Laptop", description="Gaming laptop", price=75000, quantity=5),
-    # Second product
-    Product(name="Mouse", description="Wireless mouse", price=1200, quantity=20),
+    # # First product
+    # Product(name="Laptop", description="Gaming laptop", price=75000, quantity=5),
+    # # Second product
+    # Product(name="Mouse", description="Wireless mouse", price=1200, quantity=20),
 ]
+
+# Keeps track of the next product ID
+next_id = 1
 
 
 # Create an API route
@@ -79,3 +82,43 @@ def get_product_by_id(id: int):
     # If loop finishes and no product is found,
     # return this message
     return "Product not found!"
+
+
+# Create a POST route
+#
+# POST is used when we want to create/add new data
+#
+# This endpoint will run when someone sends data
+# to /product
+@app.post("/product")
+
+# Function to add a new product
+#
+# FastAPI automatically:
+# - reads the incoming JSON data
+# - converts it into a Product object
+def add_product(product: Product):
+
+    # Tell Python we want to use
+    # the global next_id variable
+    #
+    # Without this, Python would think
+    # next_id is a local variable
+    global next_id
+
+    # Automatically assign a unique ID
+    # to the new product
+    product.id = next_id
+
+    # Increase next_id by 1
+    #
+    # So the next product gets a new ID
+    next_id += 1
+
+    # Save the product into the products list
+    products.append(product)
+
+    # Return the newly created product
+    #
+    # FastAPI automatically converts it into JSON
+    return product
