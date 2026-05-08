@@ -161,3 +161,35 @@ def update_product(id: int, product: Product):
 
     # If no product is found with that ID
     return "Product not found"
+
+
+# Create a DELETE route
+#
+# DELETE is used when we want to remove data
+#
+# {id} means:
+# user must provide a product ID in the URL
+#
+# Example:
+# /product/1
+@app.delete("/product/{id}")
+
+# Function to delete a product using its ID
+def delete_product(id: int):
+
+    # Loop through all products using index numbers
+    #
+    # We use indexes because we want to delete
+    # items directly from the list
+    for i in range(len(products)):
+        # Check if current product ID
+        # matches the requested ID
+        if products[i].id == id:
+            # Delete the product from the list
+            del products[i]
+
+            # Return success message
+            return "Product deleted"
+
+    # If no product is found with that ID
+    return "Product not found"
