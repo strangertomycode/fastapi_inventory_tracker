@@ -1,18 +1,32 @@
-# Import BaseModel from pydantic
 # BaseModel helps us create data models easily
+#
+# FastAPI uses these models to:
+# - validate incoming data
+# - convert data into Python objects
+# - automatically generate API documentation
 from pydantic import BaseModel
+
 
 # Optional means:
 # this value is not required
 from typing import Optional
 
 
-# Create a Product model
-# Think of this as a blueprint for products
+# Product schema
+#
+# Think of this as the "shape" of product data
+#
+# This is NOT the database table.
+# It is mainly used for:
+# - request body validation
+# - response formatting
 class Product(BaseModel):
     # Product ID
-    # Optional because we do not want users
-    # to manually enter it
+    #
+    # Optional because users should not manually
+    # enter IDs while creating products
+    #
+    # Database automatically generates IDs
     id: Optional[int] = None
 
     # Product name

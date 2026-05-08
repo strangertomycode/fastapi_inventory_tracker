@@ -1,195 +1,161 @@
-# Import the FastAPI class from the fastapi package
-# FastAPI is the main tool we use to create our web application
-from fastapi import FastAPI
+# FastAPI helps us create APIs very easily
+from fastapi import FastAPI, Depends
 
-# Import the Product class from models.py
-# We will use this class to create product objects
+# Pydantic model (used for request/response validation)
 from models import Product
 
-# Create an instance (object) of the FastAPI application
-# Think of this as creating the actual app/server
+# Database session and engine
+from database import session, engine
+
+# SQLAlchemy database models
+import database_models
+
+# Used for database dependency injection
+from sqlalchemy.orm import Session
+
+
+# Create FastAPI app
 app = FastAPI()
 
 
-# @app.get("/") is called a "route"
-# It tells FastAPI:
-# "When someone visits the homepage (/) using a GET request,
-# run the function below."
+# Create database tables automatically
 #
-# "/" means the root/home page of the website
-#
-# GET request = asking the server for information
+# If the table already exists,
+# SQLAlchemy will not create it again
+database_models.Base.metadata.create_all(bind=engine)
+
+
+# Simple homepage route
 @app.get("/")
-
-# This function will run when the homepage is visited
-# Function name can be anything, here it is hello_world
 def hello_world():
-
-    # Whatever we return gets sent back to the user/browser
-    # Here we are returning simple text
     return "Hello World!"
 
 
-# Create a list to store all products
-# Think of this like a small temporary database
-products = [
-    # First product
-    Product(id=1, name="Laptop", description="Gaming laptop", price=75000, quantity=5),
-    # Second product
-    Product(id=2, name="Mouse", description="Wireless mouse", price=1200, quantity=20),
-]
-
-# Keeps track of the next product ID
-next_id = 1
-
-
-# Create an API route
-# When someone visits /products using a GET request,
-# this function will run
-@app.get("/products")
-
-# Function to return all products
-def get_all_products():
-
-    # Send the products list back to the user
-    return products
-
-
-# Create a GET route
+# Database dependency
 #
-# {id} means:
-# FastAPI expects a value in the URL
+# This function:
+# - opens a database session
+# - gives it to the route
+# - closes it automatically after request finishes
+def get_db():
+
+    db = session()
+
+    try:
+        yield db
+
+    finally:
+        db.close()
+
+
+# GET ALL PRODUCTS
+#
+# Fetches all products from database
+@app.get("/products")
+def get_all_products(db: Session = Depends(get_db)):
+
+    # SELECT * FROM products
+    db_products = db.query(database_models.Product).all()
+
+    return db_products
+
+
+# GET SINGLE PRODUCT
 #
 # Example:
 # /product/1
-# /product/2
-#
-# Whatever number is written in the URL
-# will go into the 'id' parameter
 @app.get("/product/{id}")
+def get_product_by_id(id: int, db: Session = Depends(get_db)):
 
-# Function to get a single product using its ID
-def get_product_by_id(id: int):
+    # Find first product whose ID matches
+    db_product = (
+        db.query(database_models.Product)
+        .filter(database_models.Product.id == id)
+        .first()
+    )
 
-    # Loop through all products one by one
-    for product in products:
-        # Check if current product's ID
-        # matches the ID from the URL
-        if product.id == id:
-            # If found, return that product
-            return product
+    if db_product:
+        return db_product
 
-    # If loop finishes and no product is found,
-    # return this message
     return "Product not found!"
 
 
-# Create a POST route
+# CREATE PRODUCT
 #
-# POST is used when we want to create/add new data
-#
-# This endpoint will run when someone sends data
-# to /product
+# POST is used to add new data
 @app.post("/product")
+def add_product(product: Product, db: Session = Depends(get_db)):
 
-# Function to add a new product
-#
-# FastAPI automatically:
-# - reads the incoming JSON data
-# - converts it into a Product object
-def add_product(product: Product):
+    # Convert Pydantic model into SQLAlchemy model
+    db_product = database_models.Product(**product.model_dump())
 
-    # Tell Python we want to use
-    # the global next_id variable
+    # Add product into database
+    db.add(db_product)
+
+    # Save changes
+    db.commit()
+
+    # Refresh gets updated data from DB
     #
-    # Without this, Python would think
-    # next_id is a local variable
-    global next_id
+    # Important because database automatically
+    # generates the ID
+    db.refresh(db_product)
 
-    # Automatically assign a unique ID
-    # to the new product
-    product.id = next_id
-
-    # Increase next_id by 1
-    #
-    # So the next product gets a new ID
-    next_id += 1
-
-    # Save the product into the products list
-    products.append(product)
-
-    # Return the newly created product
-    #
-    # FastAPI automatically converts it into JSON
-    return product
+    return db_product
 
 
-# Create a PUT route
+# UPDATE PRODUCT
 #
-# PUT is usually used to update existing data
-@app.put("/product")
+# PUT is usually used for updating data
+@app.put("/product/{id}")
+def update_product(
+    id: int,
+    product: Product,
+    db: Session = Depends(get_db),
+):
 
-# Function to update a product
-#
-# id:
-# tells us WHICH product to update
-#
-# product:
-# contains the new updated data
-def update_product(id: int, product: Product):
+    # Find product by ID
+    db_product = (
+        db.query(database_models.Product)
+        .filter(database_models.Product.id == id)
+        .first()
+    )
 
-    # Loop through all products using index numbers
-    #
-    # range(len(products)) gives:
-    # 0, 1, 2, 3...
-    for i in range(len(products)):
-        # Check if current product ID matches
-        # the requested ID
-        if products[i].id == id:
-            # VERY IMPORTANT:
-            # Keep the old ID before replacing the product
-            #
-            # Otherwise the ID may become None
-            # or accidentally change
-            product.id = id
+    # If product exists, update fields
+    if db_product:
+        db_product.name = product.name
+        db_product.description = product.description
+        db_product.price = product.price
+        db_product.quantity = product.quantity
 
-            # Replace old product with updated product
-            products[i] = product
+        # Save updated data
+        db.commit()
 
-            # Return success message
-            return "Product updated successfully"
+        return "Product updated successfully"
 
-    # If no product is found with that ID
     return "Product not found"
 
 
-# Create a DELETE route
+# DELETE PRODUCT
 #
-# DELETE is used when we want to remove data
-#
-# {id} means:
-# user must provide a product ID in the URL
-#
-# Example:
-# /product/1
+# DELETE removes data from database
 @app.delete("/product/{id}")
+def delete_product(id: int, db: Session = Depends(get_db)):
 
-# Function to delete a product using its ID
-def delete_product(id: int):
+    # Find product by ID
+    db_product = (
+        db.query(database_models.Product)
+        .filter(database_models.Product.id == id)
+        .first()
+    )
 
-    # Loop through all products using index numbers
-    #
-    # We use indexes because we want to delete
-    # items directly from the list
-    for i in range(len(products)):
-        # Check if current product ID
-        # matches the requested ID
-        if products[i].id == id:
-            # Delete the product from the list
-            del products[i]
+    # Delete product if found
+    if db_product:
+        db.delete(db_product)
 
-            # Return success message
-            return "Product deleted"
+        # Save changes
+        db.commit()
 
-    # If no product is found with that ID
+        return "Product deleted"
+
     return "Product not found"
