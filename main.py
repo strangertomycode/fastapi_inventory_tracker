@@ -33,10 +33,10 @@ def hello_world():
 # Create a list to store all products
 # Think of this like a small temporary database
 products = [
-    # # First product
-    # Product(name="Laptop", description="Gaming laptop", price=75000, quantity=5),
-    # # Second product
-    # Product(name="Mouse", description="Wireless mouse", price=1200, quantity=20),
+    # First product
+    Product(id=1, name="Laptop", description="Gaming laptop", price=75000, quantity=5),
+    # Second product
+    Product(id=2, name="Mouse", description="Wireless mouse", price=1200, quantity=20),
 ]
 
 # Keeps track of the next product ID
@@ -122,3 +122,42 @@ def add_product(product: Product):
     #
     # FastAPI automatically converts it into JSON
     return product
+
+
+# Create a PUT route
+#
+# PUT is usually used to update existing data
+@app.put("/product")
+
+# Function to update a product
+#
+# id:
+# tells us WHICH product to update
+#
+# product:
+# contains the new updated data
+def update_product(id: int, product: Product):
+
+    # Loop through all products using index numbers
+    #
+    # range(len(products)) gives:
+    # 0, 1, 2, 3...
+    for i in range(len(products)):
+        # Check if current product ID matches
+        # the requested ID
+        if products[i].id == id:
+            # VERY IMPORTANT:
+            # Keep the old ID before replacing the product
+            #
+            # Otherwise the ID may become None
+            # or accidentally change
+            product.id = id
+
+            # Replace old product with updated product
+            products[i] = product
+
+            # Return success message
+            return "Product updated successfully"
+
+    # If no product is found with that ID
+    return "Product not found"
